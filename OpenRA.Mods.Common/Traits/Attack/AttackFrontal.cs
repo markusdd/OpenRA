@@ -42,10 +42,7 @@ namespace OpenRA.Mods.Common.Traits
 		public override Activity GetAttackActivity(
 			Actor self, AttackSource source, in Target newTarget, bool allowMove, bool forceAttack, Color? targetLineColor = null)
 		{
-			// Attack-move and autotarget give up when terrain would detonate the shot early.
-			// A direct attack order still fires at the chosen actor.
-			var stopWhenBlockedByTerrain = source != AttackSource.Default;
-			return new Activities.Attack(self, newTarget, allowMove, forceAttack, targetLineColor, stopWhenBlockedByTerrain);
+			return new Activities.Attack(self, newTarget, allowMove, forceAttack, targetLineColor, source);
 		}
 	}
 }

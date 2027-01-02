@@ -365,7 +365,8 @@ namespace OpenRA.Mods.Common.Traits
 			var targetsInRange = self.World.FindActorsInCircle(self.CenterPosition, scanRange)
 				.Select(Target.FromActor);
 
-			if (allowMove || ab.Info.TargetFrozenActors)
+			// A frozen actor may have been destroyed under fog. Only bots can check this without leaking information.
+			if (self.Owner.IsBot && (allowMove || ab.Info.TargetFrozenActors))
 				targetsInRange = targetsInRange
 					.Concat(self.Owner.FrozenActorLayer.FrozenActorsInCircle(self.World, self.CenterPosition, scanRange)
 					.Select(Target.FromFrozenActor));
@@ -399,10 +400,7 @@ namespace OpenRA.Mods.Common.Traits
 					if (attackStances == PlayerRelationship.Enemy && self.Owner.RelationshipWith(target.FrozenActor.Owner) == PlayerRelationship.Ally)
 						continue;
 
-					// Bot-controlled units aren't yet capable of understanding visibility changes
-					// Prevent that bot-controlled units endlessly fire at frozen actors.
-					// TODO: Teach the AI to support long range artillery units with units that provide line of sight
-					if (self.Owner.IsBot && target.FrozenActor.Actor == null)
+					if (target.FrozenActor.Actor == null)
 						continue;
 
 					targetTypes = target.FrozenActor.TargetTypes;
@@ -446,12 +444,10 @@ namespace OpenRA.Mods.Common.Traits
 					armaments = armaments.Where(IsInRange(self, target));
 				}
 
-				if (!allowTurn && !ab.TargetInFiringArc(self, target, ab.Info.FacingTolerance))
+				if (!armaments.Any())
 					continue;
 
-				// Bullets that hit a cliff or raised terrain explode there and never damage this actor.
-				// Acquiring it anyway makes attack-move sit on the impact cell and fire until given a new order.
-				if (!ab.HasClearTrajectory(armaments, target))
+				if (!allowTurn && !ab.TargetInFiringArc(self, target, ab.Info.FacingTolerance))
 					continue;
 
 				// Evaluate whether we want to target this actor

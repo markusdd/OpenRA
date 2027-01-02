@@ -309,6 +309,14 @@ namespace OpenRA.Mods.Common.Traits
 					return false;
 
 				target = target.Recalculate(self.Owner, out var targetIsHiddenActor);
+
+				if (source != AttackSource.Default && target.Type == TargetType.FrozenActor)
+				{
+					// Don't persist the frozen target as an opportunity target when the activity ends.
+					attack.SetRequestedTarget(Target.Invalid);
+					return true;
+				}
+
 				attack.SetRequestedTarget(target, forceAttack);
 				hasTicked = true;
 
@@ -343,15 +351,6 @@ namespace OpenRA.Mods.Common.Traits
 				var maxRange = lastVisibleMaximumRange;
 				var minRange = lastVisibleMinimumRange;
 				useLastVisibleTarget = targetIsHiddenActor || !target.IsValidFor(self);
-
-				// Automatic orders should not chase or keep firing at an actor whose shot hits terrain first.
-				// Clear the requested target before ending so persistent targeting does not immediately reacquire it.
-				if (source != AttackSource.Default && !useLastVisibleTarget && target.IsValidFor(self)
-					&& !attack.HasClearTrajectory(attack.ChooseArmamentsForTarget(target, forceAttack), target))
-				{
-					attack.SetRequestedTarget(Target.Invalid);
-					return true;
-				}
 
 				// Most actors want to be able to see their target before shooting
 				if (target.Type == TargetType.FrozenActor && !attack.Info.TargetFrozenActors && !forceAttack)
