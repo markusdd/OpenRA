@@ -44,6 +44,7 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			public readonly FrozenActor FrozenActor = frozenActor;
 			public bool IsVisible;
+			public int FrozenAtTick = -1;
 		}
 
 		public FrozenUnderFog(ActorInitializer init, FrozenUnderFogInfo info)
@@ -108,6 +109,8 @@ namespace OpenRA.Mods.Common.Traits
 
 			if (isVisible)
 				UpdateFrozenActor(frozen, frozen.Viewer.World.Players.IndexOf(frozen.Viewer));
+			else
+				state.FrozenAtTick = frozen.Viewer.World.WorldTick;
 
 			frozen.RefreshHidden();
 		}
@@ -180,9 +183,14 @@ namespace OpenRA.Mods.Common.Traits
 
 		void INotifyActorDisposing.Disposing(Actor self)
 		{
-			// Invalidate the frozen actor (which exists if this actor was captured from an enemy)
-			// for the current owner
-			frozenStates[self.Owner].FrozenActor.Invalidate();
+			// A building removed on the tick it disappears into fog never leaves a visible snapshot.
+			// Preserve earlier sightings for players who had already lost sight of it.
+			for (var playerIndex = 0; playerIndex < frozenStates.Count; playerIndex++)
+			{
+				var state = frozenStates[playerIndex];
+				if (state.IsVisible || state.FrozenAtTick == self.World.WorldTick || state.FrozenActor.Viewer == self.Owner)
+					state.FrozenActor.Invalidate();
+			}
 		}
 	}
 

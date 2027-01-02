@@ -310,7 +310,7 @@ namespace OpenRA.Mods.Common.Traits
 
 				target = target.Recalculate(self.Owner, out var targetIsHiddenActor);
 
-				if (source != AttackSource.Default && target.Type == TargetType.FrozenActor)
+				if (source != AttackSource.Default && target.Type == TargetType.FrozenActor && target.FrozenActor.Shrouded)
 				{
 					// Don't persist the frozen target as an opportunity target when the activity ends.
 					attack.SetRequestedTarget(Target.Invalid);

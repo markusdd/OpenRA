@@ -365,8 +365,7 @@ namespace OpenRA.Mods.Common.Traits
 			var targetsInRange = self.World.FindActorsInCircle(self.CenterPosition, scanRange)
 				.Select(Target.FromActor);
 
-			// A frozen actor may have been destroyed under fog. Only bots can check this without leaking information.
-			if (self.Owner.IsBot && (allowMove || ab.Info.TargetFrozenActors))
+			if (allowMove || ab.Info.TargetFrozenActors)
 				targetsInRange = targetsInRange
 					.Concat(self.Owner.FrozenActorLayer.FrozenActorsInCircle(self.World, self.CenterPosition, scanRange)
 					.Select(Target.FromFrozenActor));
@@ -400,7 +399,14 @@ namespace OpenRA.Mods.Common.Traits
 					if (attackStances == PlayerRelationship.Enemy && self.Owner.RelationshipWith(target.FrozenActor.Owner) == PlayerRelationship.Ally)
 						continue;
 
-					if (target.FrozenActor.Actor == null)
+					// A gap generator can hide an explored building under shroud.
+					if (!self.Owner.IsBot && target.FrozenActor.Shrouded)
+						continue;
+
+					// Bot-controlled units aren't yet capable of understanding visibility changes
+					// Prevent that bot-controlled units endlessly fire at frozen actors.
+					// TODO: Teach the AI to support long range artillery units with units that provide line of sight
+					if (self.Owner.IsBot && target.FrozenActor.Actor == null)
 						continue;
 
 					targetTypes = target.FrozenActor.TargetTypes;

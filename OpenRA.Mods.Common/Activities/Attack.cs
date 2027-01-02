@@ -107,7 +107,7 @@ namespace OpenRA.Mods.Common.Activities
 				return true;
 
 			target = RecalculateTarget(self, out var targetIsHiddenActor);
-			if (source != AttackSource.Default && target.Type == TargetType.FrozenActor)
+			if (source != AttackSource.Default && target.Type == TargetType.FrozenActor && target.FrozenActor.Shrouded)
 				return true;
 
 			if (!targetIsHiddenActor && target.Type == TargetType.Actor)
